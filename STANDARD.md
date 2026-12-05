@@ -151,7 +151,7 @@ that satisfies requirement 3 above.
 - All Tier 2 requirements
 - **`README.md`**: Must be at least 100 lines (non-empty lines) with comprehensive documentation
 - **`REMARK.md`**: Must specify `tier: 3` in the metadata
-- **`CITATION.cff`**: Must include citation information. DOI is recommended but not strictly required for Tier 3 LCD (Lowest Common Denominator) certification.
+- **`CITATION.cff`**: Must include citation information. DOI is recommended but not strictly required for Tier 3 LCD (Lowest Common Denominator) certification. The DOI meant is the Zenodo DOI of your release, in the top-level `doi` field (or a `type: doi` entry of `identifiers`). A DOI in `references` or `preferred-citation` is the paper's, and `cli.py lint --tier 3` does not count it.
 - **Zenodo DOI**: Obtain a permanent Zenodo DOI for your repository
 - **Specific Git Tag**: The Zenodo archive must correspond to a specific git tag (e.g., `v1.0.0`)
 - **Version Verification**: The tag provides cryptographic proof that the econ-ark fork matches your Zenodo archive exactly
