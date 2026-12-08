@@ -1,4 +1,4 @@
-from remark.lint import lint_repo, TIER_REQUIREMENTS
+from remark.lint import citation_doi_warning, lint_repo, TIER_REQUIREMENTS
 
 
 def make_repo(path, files, readme_lines=120):
@@ -42,7 +42,50 @@ def test_tier_3_warnings(tmp_path):
     repo = make_repo(tmp_path / 'r', files)
     _, warnings = lint_repo(repo, tier=3)
     assert 'REMARK.md: Should specify "tier: 3"' in warnings
-    assert any(w.startswith('CITATION.cff: No DOI found') for w in warnings)
+    assert any(w.startswith('CITATION.cff: No Zenodo DOI') for w in warnings)
+
+
+ARTICLE = '''cff-version: 1.2.0
+title: A REMARK
+preferred-citation:
+  type: article
+  title: The paper
+  doi: 10.3905/jor.2026.011
+references:
+  - type: article
+    title: The paper it reproduces
+    doi: 10.1086/508032
+'''
+
+
+def test_a_doi_elsewhere_in_citation_cff_is_not_the_repositorys(tmp_path):
+    # A file whose only DOIs are the paper's (in preferred-citation or references) used to pass,
+    # because the check looked for the strings 'doi:' or '10.' anywhere in it.
+    path = tmp_path / 'CITATION.cff'
+    path.write_text(ARTICLE)
+    assert citation_doi_warning(path).startswith('CITATION.cff: No Zenodo DOI')
+
+
+def test_a_top_level_doi_that_is_not_zenodos_warns(tmp_path):
+    path = tmp_path / 'CITATION.cff'
+    path.write_text('doi: 10.3905/jor.2026.011\n' + ARTICLE)
+    assert citation_doi_warning(path).startswith('CITATION.cff: its DOI (10.3905/jor.2026.011) is not a Zenodo DOI')
+
+
+def test_the_zenodo_doi_counts_at_the_top_level_or_in_identifiers(tmp_path):
+    path = tmp_path / 'CITATION.cff'
+    for top in ['doi: 10.5281/zenodo.24700728\n',
+                "doi: 'https://doi.org/10.5281/zenodo.24700728'\n",
+                'identifiers:\n  - type: url\n    value: https://example.org\n'
+                '  - type: doi\n    value: 10.5281/zenodo.24700728\n']:
+        path.write_text(top + ARTICLE)
+        assert citation_doi_warning(path) is None, top
+
+
+def test_a_citation_cff_that_is_not_yaml_warns(tmp_path):
+    path = tmp_path / 'CITATION.cff'
+    path.write_text('doi: [10.5281/zenodo.1\n')
+    assert 'could not be read as YAML' in citation_doi_warning(path)
 
 
 def test_optional_files_only_when_asked(tmp_path):
